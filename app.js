@@ -9,47 +9,61 @@ const wordmark = document.querySelector(".wordmark");
 
 let scrollFrame = 0;
 let distance = 1;
-let titleCenterY = 0;
+let openingHeight = 0;
+let flight = {x:0,y:0,scaleX:1,scaleY:1};
+let dockProgress = null;
+let dockLanded = false;
 let lastProgress = -1;
+let lastDockTime = 0;
 
 function clamp(value) {
   return Math.max(0, Math.min(1, value));
 }
 
-function renderDock() {
+function smoothstep(start, end, value) {
+  const t = clamp((value - start) / (end - start));
+  return t * t * (3 - 2 * t);
+}
+
+function renderDock(time) {
   scrollFrame = 0;
   const animate = motion.matches;
-  const progress = animate ? clamp((scrollY - 3) / distance) : Number(scrollY > 37);
+  const y = scrollY;
+  if (dockLanded && y < distance - 19) dockLanded = false;
+  const target = animate ? (dockLanded ? 1 : clamp((y - 3) / distance)) : Number(y > 37);
+  const heroHasPassed = y > openingHeight;
+  if (!animate || dockProgress === null || heroHasPassed || Math.abs(target - dockProgress) < .002) {
+    dockProgress = target;
+  } else {
+    const elapsed = Math.min(time - lastDockTime, 32);
+    dockProgress += (target - dockProgress) * (1 - Math.exp(-elapsed / 48));
+    requestDockFrame();
+  }
+  lastDockTime = time;
+  const progress = dockProgress;
   if (progress === lastProgress) return;
   lastProgress = progress;
 
-  const ready = progress >= 1;
-  const actionable = progress > .34;
-  const arrival = clamp((progress - .94) / .06);
-  dock.classList.toggle("is-visible", progress > .08);
-  dock.classList.toggle("is-ready", ready);
+  const settled = progress === 1;
+  if (settled && animate) dockLanded = true;
+  const actionable = progress >= .54;
+  dock.classList.toggle("is-visible", progress > .09);
+  dock.classList.toggle("is-ready", settled);
   dock.classList.toggle("is-actionable", actionable);
   dock.inert = !actionable;
-  dockBrand.inert = !ready;
-  dock.style.setProperty("--dock-alpha", clamp((progress - .1) / .46));
-  dock.style.setProperty("--dock-title-alpha", arrival);
-  dock.style.setProperty("--dock-action-alpha", clamp((progress - .25) / .53));
+  dockBrand.inert = !settled;
+  dock.style.setProperty("--dock-alpha", smoothstep(.09, .64, progress));
+  dock.style.setProperty("--dock-action-alpha", smoothstep(.24, .77, progress));
 
   if (!animate) return;
-  title.style.setProperty("--hero-title-alpha", 1 - arrival);
-  if (ready) return;
+  opening.style.setProperty("--subtitle-alpha", 1 - smoothstep(.03, .72, progress));
 
-  const source = opening.getBoundingClientRect();
-  const destination = dockBrand.getBoundingClientRect();
-  const centerX = (source.left + source.right) / 2;
-  const targetX = destination.left + destination.width / 2;
-  const targetY = destination.top + destination.height / 2;
-  const targetScale = destination.height / title.offsetHeight;
-  const eased = 1 - (1 - progress) ** 2.15;
-  const naturalY = source.top + titleCenterY;
-  title.style.setProperty("--title-x", (targetX - centerX) * eased + "px");
-  title.style.setProperty("--title-y", (targetY - naturalY) * eased + "px");
-  title.style.setProperty("--title-scale", 1 + (targetScale - 1) * eased);
+  const eased = smoothstep(0, 1, progress);
+  const lift = (distance + 3) * progress * (1 - eased);
+  title.style.setProperty("--title-x", flight.x * eased + "px");
+  title.style.setProperty("--title-y", flight.y * eased - lift + "px");
+  title.style.setProperty("--title-scale-x", 1 + (flight.scaleX - 1) * eased);
+  title.style.setProperty("--title-scale-y", 1 + (flight.scaleY - 1) * eased);
 }
 
 function requestDockFrame() {
@@ -57,16 +71,30 @@ function requestDockFrame() {
 }
 
 function measure() {
-
-  titleCenterY = parseFloat(getComputedStyle(title).top) + title.offsetHeight / 2;
+  const titleStyle = getComputedStyle(title);
+  const titleWidth = parseFloat(titleStyle.width) || title.offsetWidth;
+  const titleHeight = parseFloat(titleStyle.height) || title.offsetHeight;
+  const titleCenterY = parseFloat(titleStyle.top) + titleHeight / 2;
+  const source = opening.getBoundingClientRect();
+  openingHeight = source.height;
   const destination = dockBrand.getBoundingClientRect();
-  distance = Math.max(105, Math.min(300, (titleCenterY - destination.top - destination.height / 2) * 1.08));
-  if (wordmark.offsetWidth) wordmark.style.setProperty("--word-scale", wordmarkFrame.clientWidth * .99 / wordmark.offsetWidth);
+  flight = {
+    x:destination.left + destination.width / 2 - (source.left + source.right) / 2,
+    y:destination.top + destination.height / 2 - titleCenterY,
+    scaleX:destination.width / titleWidth,
+    scaleY:destination.height / titleHeight
+  };
+  distance = Math.max(130, Math.min(320, -flight.y * 1.13));
+  if (wordmark.offsetWidth) {
+    wordmark.style.setProperty("--word-scale", wordmarkFrame.clientWidth * 1.055 / wordmark.offsetWidth);
+  }
   lastProgress = -1;
   requestDockFrame();
 }
 
+
 function updateMotion() {
+  dockLanded = false;
   root.classList.toggle("motion", motion.matches);
   measure();
 }
@@ -86,7 +114,7 @@ function prepareHeading(heading, byLetter) {
   let order = 0;
   function sequence(piece) {
     piece.classList.add("arrival-piece");
-    piece.style.setProperty("--arrival-delay", Math.min(300, order * (byLetter ? 25 : 32)) + "ms");
+    piece.style.setProperty("--arrival-delay", Math.min(215, order * (byLetter ? 20 : 25)) + "ms");
     order += 1;
   }
 
@@ -144,10 +172,10 @@ const field = document.querySelector(".story-field");
 const finePointer = matchMedia("(any-hover: hover) and (any-pointer: fine)");
 let fieldFrame = 0;
 let fieldPoint;
+let contactId = null;
 
-field.addEventListener("pointermove", (event) => {
-  if (event.pointerType !== "mouse" || !motion.matches || !finePointer.matches) return;
-  fieldPoint = {x:event.clientX,y:event.clientY};
+function trackField(event) {
+  fieldPoint = {x:event.clientX, y:event.clientY};
   if (fieldFrame) return;
   fieldFrame = requestAnimationFrame(() => {
     fieldFrame = 0;
@@ -160,16 +188,45 @@ field.addEventListener("pointermove", (event) => {
     field.style.setProperty("--field-dy", (y - .5) * 16 + "px");
     field.classList.add("is-active");
   });
-}, {passive:true});
+}
 
 function resetField() {
   if (fieldFrame) cancelAnimationFrame(fieldFrame);
   fieldFrame = 0;
+  if (contactId !== null && field.hasPointerCapture(contactId)) field.releasePointerCapture(contactId);
+  contactId = null;
   field.classList.remove("is-active");
   field.style.removeProperty("--field-dx");
   field.style.removeProperty("--field-dy");
 }
 
-field.addEventListener("pointerleave", resetField);
+field.addEventListener("pointerdown", (event) => {
+  if (event.pointerType === "mouse" || !event.isPrimary || !motion.matches) return;
+  contactId = event.pointerId;
+  field.setPointerCapture(contactId);
+  trackField(event);
+}, {passive:true});
+
+field.addEventListener("pointermove", (event) => {
+  if (!motion.matches) return;
+  if (event.pointerType === "mouse" ? finePointer.matches : event.pointerId === contactId) trackField(event);
+}, {passive:true});
+
+field.addEventListener("pointerup", (event) => {
+  if (event.pointerId === contactId) contactId = null;
+});
+
+field.addEventListener("pointercancel", (event) => {
+  if (event.pointerId === contactId) resetField();
+});
+
+field.addEventListener("pointerleave", (event) => {
+  if (event.pointerType === "mouse") resetField();
+});
+
+document.addEventListener("pointerdown", (event) => {
+  if (event.pointerType !== "mouse" && !field.contains(event.target)) resetField();
+}, {passive:true});
+
 motion.addEventListener("change", resetField);
 finePointer.addEventListener("change", resetField);
