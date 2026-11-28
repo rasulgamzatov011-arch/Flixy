@@ -161,64 +161,103 @@ if ("IntersectionObserver" in window) {
 } else wordmarkFrame.classList.add("in-view");
 
 const field = document.querySelector(".story-field");
+const signalGrid = field.querySelector(".signal-grid");
+const pixelLayer = signalGrid.querySelector(".signal-pixels");
+const gridStyle = getComputedStyle(signalGrid);
+const columns = Number(gridStyle.getPropertyValue("--grid-columns"));
+const rows = Number(gridStyle.getPropertyValue("--grid-rows"));
+const pixels = Array.from({length: columns * rows}, () => {
+  const pixel = document.createElement("span");
+  pixel.className = "signal-pixel";
+  return pixel;
+});
+pixelLayer.append(...pixels);
+
 const finePointer = matchMedia("(any-hover: hover) and (any-pointer: fine)");
+const litPixels = new Map();
 let fieldFrame = 0;
 let fieldPoint;
+let lastCell;
 let contactId = null;
 
+function lightCell(col, row, strength) {
+  if (col < 0 || row < 0 || col >= columns || row >= rows) return;
+  const pixel = pixels[row * columns + col];
+  const previous = litPixels.get(pixel);
+  const previousOpacity = previous ? Number(getComputedStyle(pixel).opacity) : 0;
+  previous?.cancel();
+  const animation = pixel.animate(
+    [{opacity: Math.max(strength, previousOpacity)}, {opacity: 0}],
+    {duration: 670, easing: "cubic-bezier(.2,.58,.34,1)"}
+  );
+  litPixels.set(pixel, animation);
+  animation.onfinish = () => litPixels.delete(pixel);
+}
+
+function paintSignal() {
+  fieldFrame = 0;
+  const bounds = signalGrid.getBoundingClientRect();
+  if (!bounds.width || !bounds.height) return;
+  const col = Math.min(columns - 1, Math.floor(clamp((fieldPoint.x - bounds.left) / bounds.width) * columns));
+  const row = Math.min(rows - 1, Math.floor(clamp((fieldPoint.y - bounds.top) / bounds.height) * rows));
+  if (lastCell?.col === col && lastCell.row === row) return;
+
+  if (lastCell) {
+    const dx = col - lastCell.col;
+    const dy = row - lastCell.row;
+    const distance = Math.max(Math.abs(dx), Math.abs(dy));
+    for (let step = 1; step < distance; step += 1) {
+      lightCell(lastCell.col + Math.round(dx * step / distance), lastCell.row + Math.round(dy * step / distance), .48);
+    }
+  }
+  for (let dy = -1; dy <= 1; dy += 1) {
+    for (let dx = -1; dx <= 1; dx += 1) {
+      lightCell(col + dx, row + dy, .84 / (1 + 2 * (Math.abs(dx) + Math.abs(dy))));
+    }
+  }
+  lastCell = {col, row};
+}
+
 function trackField(event) {
-  fieldPoint = {x:event.clientX, y:event.clientY};
-  if (fieldFrame) return;
-  fieldFrame = requestAnimationFrame(() => {
-    fieldFrame = 0;
-    const area = field.getBoundingClientRect();
-    const x = clamp((fieldPoint.x - area.left) / area.width);
-    const y = clamp((fieldPoint.y - area.top) / area.height);
-    field.style.setProperty("--field-x", x * 100 + "%");
-    field.style.setProperty("--field-y", y * 100 + "%");
-    field.style.setProperty("--field-dx", (x - .5) * 22 + "px");
-    field.style.setProperty("--field-dy", (y - .5) * 16 + "px");
-    field.classList.add("is-active");
-  });
+  fieldPoint = {x: event.clientX, y: event.clientY};
+  if (!fieldFrame) fieldFrame = requestAnimationFrame(paintSignal);
 }
 
 function resetField() {
   if (fieldFrame) cancelAnimationFrame(fieldFrame);
   fieldFrame = 0;
-  if (contactId !== null && field.hasPointerCapture(contactId)) field.releasePointerCapture(contactId);
+  lastCell = undefined;
+  const captured = contactId;
   contactId = null;
-  field.classList.remove("is-active");
-  field.style.removeProperty("--field-dx");
-  field.style.removeProperty("--field-dy");
+  if (captured !== null && signalGrid.hasPointerCapture(captured)) signalGrid.releasePointerCapture(captured);
 }
 
-field.addEventListener("pointerdown", (event) => {
+signalGrid.addEventListener("pointerdown", (event) => {
   if (event.pointerType === "mouse" || !event.isPrimary || !motion.matches) return;
   contactId = event.pointerId;
-  field.setPointerCapture(contactId);
+  signalGrid.setPointerCapture(contactId);
   trackField(event);
-}, {passive:true});
+}, {passive: true});
 
-field.addEventListener("pointermove", (event) => {
+function moveField(event) {
   if (!motion.matches) return;
   if (event.pointerType === "mouse" ? finePointer.matches : event.pointerId === contactId) trackField(event);
-}, {passive:true});
+}
 
-field.addEventListener("pointerup", (event) => {
-  if (event.pointerId === contactId) contactId = null;
-});
-
-field.addEventListener("pointercancel", (event) => {
-  if (event.pointerId === contactId) resetField();
-});
-
-field.addEventListener("pointerleave", (event) => {
+signalGrid.addEventListener("pointerenter", moveField, {passive: true});
+signalGrid.addEventListener("pointermove", moveField, {passive: true});
+for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+  signalGrid.addEventListener(type, (event) => {
+    if (event.pointerId === contactId) resetField();
+  });
+}
+signalGrid.addEventListener("pointerleave", (event) => {
   if (event.pointerType === "mouse") resetField();
 });
 
-document.addEventListener("pointerdown", (event) => {
-  if (event.pointerType !== "mouse" && !field.contains(event.target)) resetField();
-}, {passive:true});
-
-motion.addEventListener("change", resetField);
+motion.addEventListener("change", () => {
+  resetField();
+  for (const animation of litPixels.values()) animation.cancel();
+  litPixels.clear();
+});
 finePointer.addEventListener("change", resetField);
