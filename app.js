@@ -153,73 +153,130 @@ if ("IntersectionObserver" in window) {
   const benefitsHeading = document.querySelector("#how-title");
   prepareHeading(benefitsHeading);
   arrivals.observe(benefitsHeading);
-  for (const element of document.querySelectorAll(".story-copy, .story-field, .benefits li, #download-title, .platform")) {
+  for (const element of document.querySelectorAll(".story-copy, .story-field, .benefit-stage, #download-title, .platform")) {
     element.classList.add("arrival-block");
     arrivals.observe(element);
   }
   arrivals.observe(wordmarkFrame);
 } else wordmarkFrame.classList.add("in-view");
 
-const fiber = document.querySelector(".fiber-canvas");
-const ink = fiber.getContext("2d");
+const benefitStage = document.querySelector(".benefit-stage");
+const desktopBenefits = matchMedia("(min-width: 721px)");
+let openCard = null;
+let openedByMouse = false;
+
+function setCardExpanded(item, expanded) {
+  item.card.classList.toggle("is-open", expanded);
+  item.button.setAttribute("aria-expanded", String(expanded));
+  item.body.setAttribute("aria-hidden", String(!expanded));
+}
+
+function showCard(item, mouse = false) {
+  if (openCard === item && openedByMouse === mouse) return;
+  if (openCard && openCard !== item) setCardExpanded(openCard, false);
+  openCard = item;
+  openedByMouse = mouse;
+  if (item) setCardExpanded(item, true);
+}
+
+for (const lane of benefitStage.querySelectorAll(".benefits > li")) {
+  const item = {
+    card: lane.querySelector(".benefit-card"),
+    button: lane.querySelector(".benefit-toggle"),
+    body: lane.querySelector(".benefit-body")
+  };
+  setCardExpanded(item, false);
+  lane.addEventListener("pointerover", (event) => {
+    if (desktopBenefits.matches && event.pointerType === "mouse" && item.button.contains(event.target)) {
+      showCard(item, true);
+    }
+  });
+  lane.addEventListener("pointerleave", (event) => {
+    if (event.pointerType === "mouse" && openedByMouse && openCard === item) showCard(null);
+  });
+  item.button.addEventListener("click", (event) => {
+    if (event.pointerType === "mouse" && openCard === item && openedByMouse) return;
+    showCard(openCard === item ? null : item);
+  });
+}
+benefitStage.classList.add("is-ready");
+benefitStage.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && openCard) {
+    showCard(null);
+    event.preventDefault();
+  }
+});
+desktopBenefits.addEventListener("change", () => showCard(null));
+
+const magnet = document.querySelector(".magnet-canvas");
+const ink = magnet.getContext("2d");
 const finePointer = matchMedia("(any-hover: hover) and (any-pointer: fine)");
 const pose = {x: .5, y: .5, strength: 0};
 const targetPose = {...pose};
-let fiberWidth = 0;
-let fiberHeight = 0;
-let fiberFrame = 0;
-let fiberTime = 0;
-let fiberContact = null;
+let magnetWidth = 0;
+let magnetHeight = 0;
+let magnetFrame = 0;
+let magnetTime = 0;
+let magnetContact = null;
 
-function drawFiber() {
-  ink.clearRect(0, 0, fiberWidth, fiberHeight);
-  const gradient = ink.createLinearGradient(0, 0, fiberWidth, 0);
-  gradient.addColorStop(0, "#53283900");
-  gradient.addColorStop(.19, "#9e4b66");
-  gradient.addColorStop(.55, "#f1afbf");
-  gradient.addColorStop(.83, "#bd5d7c");
-  gradient.addColorStop(1, "#70334900");
+function drawMagnet() {
+  ink.clearRect(0, 0, magnetWidth, magnetHeight);
+  const columns = magnetWidth < 370 ? 17 : 23;
+  const rows = 13;
+  const spacing = magnetWidth / columns;
+  const pointerX = pose.x * magnetWidth;
+  const pointerY = pose.y * magnetHeight;
+  const radius = Math.min(magnetWidth * .37, 156);
+  ink.lineCap = "round";
 
-  const strandCount = fiberWidth < 360 ? 13 : 19;
-  const steps = 64;
-  ink.strokeStyle = gradient;
-  for (let strand = 0; strand < strandCount; strand += 1) {
-    const offset = strand / (strandCount - 1) * 2 - 1;
-    const center = 1 - Math.abs(offset);
-    ink.lineWidth = .75 + center * .5;
-    ink.globalAlpha = .4 + center * .52;
-    ink.beginPath();
-    for (let point = 0; point <= steps; point += 1) {
-      const x = point / steps;
-      const belly = Math.sin(x * Math.PI);
-      const wave = .54 + .14 * Math.sin(x * Math.PI * 2 - .47) - x * .08;
-      const spread = .024 + .13 * belly;
-      const focus = Math.exp(-Math.pow((x - pose.x) * 4, 2));
-      const pull = (.075 + (pose.y - .5) * .54 - offset * .09) * focus * belly * pose.strength;
-      const y = wave + offset * spread + pull;
-      if (point === 0) ink.moveTo(0, y * fiberHeight);
-      else ink.lineTo(x * fiberWidth, y * fiberHeight);
+  for (let row = 0; row < rows; row += 1) {
+    const y = (.5 + row) / rows;
+    for (let column = 0; column < columns; column += 1) {
+      const x = (column + (row % 2 ? .74 : .26)) / columns;
+      const edge = Math.hypot((x - .5) / .49, (y - .5) / .47);
+      const visibility = 1 - smoothstep(.52, 1, edge);
+      if (visibility <= 0) continue;
+
+      const px = x * magnetWidth;
+      const py = y * magnetHeight;
+      const distance = Math.hypot(pointerX - px, pointerY - py);
+      const influence = (1 - smoothstep(0, radius, distance)) * pose.strength;
+      const restingAngle = (x - .5) * 2.05 + Math.sin(y * Math.PI * 2) * .3 - .43;
+      const delta = Math.atan2(pointerY - py, pointerX - px) - restingAngle;
+      const turn = Math.atan2(Math.sin(2 * delta), Math.cos(2 * delta)) / 2;
+      const angle = restingAngle + turn * influence;
+      const half = spacing * (.23 + influence * .19);
+      const dx = Math.cos(angle) * half;
+      const dy = Math.sin(angle) * half;
+
+      ink.lineWidth = 1.05 + influence * .9;
+      ink.globalAlpha = visibility * (.47 + influence * .5);
+      ink.strokeStyle = influence > .62 ? "#f6cedb" : "#da8da8";
+      ink.beginPath();
+      ink.moveTo(px - dx, py - dy);
+      ink.lineTo(px + dx, py + dy);
+      ink.stroke();
     }
-    ink.stroke();
   }
   ink.globalAlpha = 1;
 }
 
-function sizeFiber() {
-  const bounds = fiber.getBoundingClientRect();
+
+function sizeMagnet() {
+  const bounds = magnet.getBoundingClientRect();
   if (!ink || !bounds.width || !bounds.height) return;
-  fiberWidth = bounds.width;
-  fiberHeight = bounds.height;
+  magnetWidth = bounds.width;
+  magnetHeight = bounds.height;
   const density = Math.min(devicePixelRatio || 1, 2);
-  fiber.width = Math.round(fiberWidth * density);
-  fiber.height = Math.round(fiberHeight * density);
-  ink.setTransform(fiber.width / fiberWidth, 0, 0, fiber.height / fiberHeight, 0, 0);
-  drawFiber();
+  magnet.width = Math.round(magnetWidth * density);
+  magnet.height = Math.round(magnetHeight * density);
+  ink.setTransform(magnet.width / magnetWidth, 0, 0, magnet.height / magnetHeight, 0, 0);
+  drawMagnet();
 }
 
-function animateFiber(time) {
-  fiberFrame = 0;
-  const elapsed = fiberTime ? Math.min(time - fiberTime, 48) : 16;
+function animateMagnet(time) {
+  magnetFrame = 0;
+  const elapsed = magnetTime ? Math.min(time - magnetTime, 48) : 16;
   const ease = 1 - Math.exp(-elapsed / 63);
   for (const key of ["x", "y", "strength"]) {
     pose[key] += (targetPose[key] - pose[key]) * ease;
@@ -230,62 +287,62 @@ function animateFiber(time) {
     Math.abs(targetPose.strength - pose.strength)
   ) > .002;
   if (!moving) Object.assign(pose, targetPose);
-  drawFiber();
-  fiberTime = moving ? time : 0;
-  if (moving) fiberFrame = requestAnimationFrame(animateFiber);
+  drawMagnet();
+  magnetTime = moving ? time : 0;
+  if (moving) magnetFrame = requestAnimationFrame(animateMagnet);
 }
 
-function requestFiberFrame() {
-  if (ink && fiberWidth && !fiberFrame) fiberFrame = requestAnimationFrame(animateFiber);
+function requestMagnetFrame() {
+  if (ink && magnetWidth && !magnetFrame) magnetFrame = requestAnimationFrame(animateMagnet);
 }
 
-function trackFiber(event) {
+function trackMagnet(event) {
   if (!motion.matches) return;
-  if (event.pointerType === "mouse" ? !finePointer.matches : event.pointerId !== fiberContact) return;
-  const bounds = fiber.getBoundingClientRect();
+  if (event.pointerType === "mouse" ? !finePointer.matches : event.pointerId !== magnetContact) return;
+  const bounds = magnet.getBoundingClientRect();
   if (!bounds.width || !bounds.height) return;
   targetPose.x = clamp((event.clientX - bounds.left) / bounds.width);
   targetPose.y = clamp((event.clientY - bounds.top) / bounds.height);
   targetPose.strength = 1;
-  requestFiberFrame();
+  requestMagnetFrame();
 }
 
-function releaseFiber() {
-  const captured = fiberContact;
-  fiberContact = null;
-  if (captured !== null && fiber.hasPointerCapture(captured)) fiber.releasePointerCapture(captured);
+function releaseMagnet() {
+  const captured = magnetContact;
+  magnetContact = null;
+  if (captured !== null && magnet.hasPointerCapture(captured)) magnet.releasePointerCapture(captured);
   targetPose.strength = 0;
-  requestFiberFrame();
+  requestMagnetFrame();
 }
 
-fiber.addEventListener("pointerdown", (event) => {
+magnet.addEventListener("pointerdown", (event) => {
   if (!motion.matches || event.pointerType === "mouse" || !event.isPrimary) return;
-  fiberContact = event.pointerId;
-  fiber.setPointerCapture(fiberContact);
-  trackFiber(event);
+  magnetContact = event.pointerId;
+  magnet.setPointerCapture(magnetContact);
+  trackMagnet(event);
 }, {passive: true});
-fiber.addEventListener("pointerenter", trackFiber, {passive: true});
-fiber.addEventListener("pointermove", trackFiber, {passive: true});
-fiber.addEventListener("pointerleave", (event) => {
-  if (event.pointerType === "mouse") releaseFiber();
+magnet.addEventListener("pointerenter", trackMagnet, {passive: true});
+magnet.addEventListener("pointermove", trackMagnet, {passive: true});
+magnet.addEventListener("pointerleave", (event) => {
+  if (event.pointerType === "mouse") releaseMagnet();
 });
 for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
-  fiber.addEventListener(type, (event) => {
-    if (event.pointerId === fiberContact) releaseFiber();
+  magnet.addEventListener(type, (event) => {
+    if (event.pointerId === magnetContact) releaseMagnet();
   });
 }
 motion.addEventListener("change", () => {
-  releaseFiber();
-  if (fiberFrame) cancelAnimationFrame(fiberFrame);
-  fiberFrame = 0;
-  fiberTime = 0;
+  releaseMagnet();
+  if (magnetFrame) cancelAnimationFrame(magnetFrame);
+  magnetFrame = 0;
+  magnetTime = 0;
   Object.assign(pose, targetPose);
-  if (ink && fiberWidth) drawFiber();
+  if (ink && magnetWidth) drawMagnet();
 });
-finePointer.addEventListener("change", releaseFiber);
-sizeFiber();
-if ("ResizeObserver" in window) new ResizeObserver(sizeFiber).observe(fiber);
-else window.addEventListener("resize", sizeFiber, {passive: true});
+finePointer.addEventListener("change", releaseMagnet);
+sizeMagnet();
+if ("ResizeObserver" in window) new ResizeObserver(sizeMagnet).observe(magnet);
+else window.addEventListener("resize", sizeMagnet, {passive: true});
 
 const storyShell = document.querySelector(".story-shell");
 const storyGlow = storyShell.querySelector(".story-glow");

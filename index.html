@@ -8,8 +8,8 @@
 <title>Flixy — с iPhone на Windows</title>
 <link rel="icon" href="./assets/icon.svg?v=10" type="image/svg+xml">
 <link rel="preload" href="./assets/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./styles.css?v=23">
-<script defer src="./app.js?v=21"></script>
+<link rel="stylesheet" href="./styles.css?v=25">
+<script defer src="./app.js?v=23"></script>
 </head>
 <body id="top" tabindex="-1">
 <a class="skip" href="#idea">К содержанию</a>
@@ -45,7 +45,7 @@
         <h2 id="idea-title">Зачем искать кабель и загружать файлы в облако? <em>iPhone и компьютер уже рядом.</em></h2>
       </div>
       <div class="story-field" aria-hidden="true">
-        <canvas class="fiber-canvas" width="520" height="320"></canvas>
+        <canvas class="magnet-canvas" width="520" height="320"></canvas>
       </div>
     </section>
   </div>
@@ -53,20 +53,25 @@
   <div class="reading-flow">
     <section class="guide wrap" id="how" aria-labelledby="how-title" tabindex="-1">
       <h2 id="how-title">Почему <em>именно Flixy?</em></h2>
-      <ol class="benefits" role="list">
-        <li>
-          <span class="benefit-number" aria-hidden="true">01</span>
-          <div><h3>Всё в Safari</h3><p>Выбирайте файлы и следите за передачей на одной странице.</p></div>
-        </li>
-        <li>
-          <span class="benefit-number" aria-hidden="true">02</span>
-          <div><h3>Только локальная сеть</h3><p>Фото, видео и документы передаются по Wi‑Fi прямо на компьютер.</p></div>
-        </li>
-        <li>
-          <span class="benefit-number" aria-hidden="true">03</span>
-          <div><h3>Подключение по QR-коду</h3><p>Наведите камеру iPhone на код на экране компьютера и откройте ссылку.</p></div>
-        </li>
-      </ol>
+      <div class="benefit-stage">
+        <ol class="benefits" role="list">
+          <li><article class="benefit-card">
+            <button class="benefit-toggle" type="button" aria-label="Всё в Safari" aria-controls="benefit-safari" aria-expanded="false"><span aria-hidden="true">01</span><span class="benefit-arrow" aria-hidden="true"></span></button>
+            <div class="benefit-body" id="benefit-safari"><h3>Всё в Safari</h3><p>Выбирайте файлы и следите за передачей на одной странице.</p></div>
+          </article></li>
+          <li><article class="benefit-card">
+            <button class="benefit-toggle" type="button" aria-label="Только локальная сеть" aria-controls="benefit-network" aria-expanded="false"><span aria-hidden="true">02</span><span class="benefit-arrow" aria-hidden="true"></span></button>
+            <div class="benefit-body" id="benefit-network"><h3>Только локальная сеть</h3><p>Фото, видео и документы передаются по Wi‑Fi прямо на компьютер.</p></div>
+          </article></li>
+          <li><article class="benefit-card">
+            <button class="benefit-toggle" type="button" aria-label="Подключение по QR-коду" aria-controls="benefit-qr" aria-expanded="false"><span aria-hidden="true">03</span><span class="benefit-arrow" aria-hidden="true"></span></button>
+            <div class="benefit-body" id="benefit-qr"><h3>Подключение по QR-коду</h3><p>Наведите камеру iPhone на код на экране компьютера и откройте ссылку.</p></div>
+          </article></li>
+        </ol>
+        <div class="benefit-wall">
+          <p><span class="benefit-hint-pointer">Наведите на карточку</span><span class="benefit-hint-touch">Нажмите на карточку</span></p>
+        </div>
+      </div>
     </section>
   </div>
 
