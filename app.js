@@ -286,3 +286,32 @@ finePointer.addEventListener("change", releaseFiber);
 sizeFiber();
 if ("ResizeObserver" in window) new ResizeObserver(sizeFiber).observe(fiber);
 else window.addEventListener("resize", sizeFiber, {passive: true});
+
+const storyShell = document.querySelector(".story-shell");
+const storyGlow = storyShell.querySelector(".story-glow");
+let glowFrame = 0;
+let glowPoint;
+
+function trackGlow(event) {
+  if (!motion.matches || !finePointer.matches || event.pointerType !== "mouse") return;
+  glowPoint = {x: event.clientX, y: event.clientY};
+  if (glowFrame) return;
+  glowFrame = requestAnimationFrame(() => {
+    glowFrame = 0;
+    const bounds = storyShell.getBoundingClientRect();
+    storyGlow.style.setProperty("--glow-x", (glowPoint.x - bounds.left) + "px");
+    storyGlow.style.setProperty("--glow-y", (glowPoint.y - bounds.top) + "px");
+    storyShell.classList.add("is-lit");
+  });
+}
+
+function hideGlow() {
+  if (glowFrame) cancelAnimationFrame(glowFrame);
+  glowFrame = 0;
+  storyShell.classList.remove("is-lit");
+}
+
+storyShell.addEventListener("pointermove", trackGlow, {passive: true});
+storyShell.addEventListener("pointerleave", hideGlow);
+motion.addEventListener("change", hideGlow);
+finePointer.addEventListener("change", hideGlow);

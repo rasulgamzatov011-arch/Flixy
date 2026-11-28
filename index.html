@@ -4,18 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Flixy — передача фото, видео и документов с iPhone на Windows по Wi‑Fi.">
-<meta name="theme-color" content="#0b090a">
+<meta name="theme-color" content="#111014">
 <title>Flixy — с iPhone на Windows</title>
 <link rel="icon" href="./assets/icon.svg?v=10" type="image/svg+xml">
 <link rel="preload" href="./assets/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./styles.css?v=22">
-<script defer src="./app.js?v=20"></script>
+<link rel="stylesheet" href="./styles.css?v=23">
+<script defer src="./app.js?v=21"></script>
 </head>
 <body id="top" tabindex="-1">
 <a class="skip" href="#idea">К содержанию</a>
 
 <nav class="dock" aria-label="Навигация" inert>
   <a class="dock-brand" href="#top" aria-label="Flixy, наверх"><span>Flixy</span></a>
+  <a class="dock-link" href="#how">Возможности</a>
   <a class="dock-download" href="#download">Скачать</a>
 </nav>
 
@@ -37,14 +38,17 @@
     </div>
   </section>
 
-  <section class="story wrap" id="idea" aria-labelledby="idea-title" tabindex="-1">
-    <div class="story-copy">
-      <h2 id="idea-title">Зачем искать кабель и загружать файлы в облако? <em>iPhone и компьютер уже рядом.</em></h2>
-    </div>
-    <div class="story-field" aria-hidden="true">
-      <canvas class="fiber-canvas" width="520" height="320"></canvas>
-    </div>
-  </section>
+  <div class="story-shell">
+    <span class="story-glow" aria-hidden="true"></span>
+    <section class="story wrap" id="idea" aria-labelledby="idea-title" tabindex="-1">
+      <div class="story-copy">
+        <h2 id="idea-title">Зачем искать кабель и загружать файлы в облако? <em>iPhone и компьютер уже рядом.</em></h2>
+      </div>
+      <div class="story-field" aria-hidden="true">
+        <canvas class="fiber-canvas" width="520" height="320"></canvas>
+      </div>
+    </section>
+  </div>
 
   <div class="reading-flow">
     <section class="guide wrap" id="how" aria-labelledby="how-title" tabindex="-1">
