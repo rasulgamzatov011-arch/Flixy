@@ -161,7 +161,12 @@ if ("IntersectionObserver" in window) {
 } else wordmarkFrame.classList.add("in-view");
 
 const benefitStage = document.querySelector(".benefit-stage");
-const desktopBenefits = matchMedia("(min-width: 721px)");
+const benefitItems = Array.from(benefitStage.querySelectorAll(".benefits > li"), lane => ({
+  lane,
+  card: lane.querySelector(".benefit-card"),
+  button: lane.querySelector(".benefit-toggle"),
+  body: lane.querySelector(".benefit-body")
+}));
 let openCard = null;
 let openedByMouse = false;
 
@@ -179,104 +184,164 @@ function showCard(item, mouse = false) {
   if (item) setCardExpanded(item, true);
 }
 
-for (const lane of benefitStage.querySelectorAll(".benefits > li")) {
-  const item = {
-    card: lane.querySelector(".benefit-card"),
-    button: lane.querySelector(".benefit-toggle"),
-    body: lane.querySelector(".benefit-body")
-  };
+for (const item of benefitItems) {
   setCardExpanded(item, false);
-  lane.addEventListener("pointerover", (event) => {
-    if (desktopBenefits.matches && event.pointerType === "mouse" && item.button.contains(event.target)) {
-      showCard(item, true);
-    }
-  });
-  lane.addEventListener("pointerleave", (event) => {
-    if (event.pointerType === "mouse" && openedByMouse && openCard === item) showCard(null);
-  });
   item.button.addEventListener("click", (event) => {
     if (event.pointerType === "mouse" && openCard === item && openedByMouse) return;
     showCard(openCard === item ? null : item);
   });
 }
 benefitStage.classList.add("is-ready");
+benefitStage.addEventListener("pointermove", (event) => {
+  if (event.pointerType !== "mouse") return;
+  const item = benefitItems.find(candidate => candidate.button.contains(event.target));
+  if (item) showCard(item, true);
+  else if (openedByMouse && !openCard.lane.contains(event.target)) showCard(null);
+}, {passive: true});
+benefitStage.addEventListener("pointerleave", (event) => {
+  if (event.pointerType === "mouse" && openedByMouse) showCard(null);
+});
+document.addEventListener("click", (event) => {
+  if (openCard && !openCard.card.contains(event.target)) showCard(null);
+});
 benefitStage.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && openCard) {
     showCard(null);
     event.preventDefault();
   }
 });
-desktopBenefits.addEventListener("change", () => showCard(null));
-
-const magnet = document.querySelector(".magnet-canvas");
-const ink = magnet.getContext("2d");
+const lens = document.querySelector(".lens-canvas");
+const ink = lens.getContext("2d");
+const drawing = document.createElement("canvas");
 const finePointer = matchMedia("(any-hover: hover) and (any-pointer: fine)");
 const pose = {x: .5, y: .5, strength: 0};
 const targetPose = {...pose};
-let magnetWidth = 0;
-let magnetHeight = 0;
-let magnetFrame = 0;
-let magnetTime = 0;
-let magnetContact = null;
+let lensWidth = 0;
+let lensHeight = 0;
+let lensFrame = 0;
+let lensTime = 0;
+let lensContact = null;
 
-function drawMagnet() {
-  ink.clearRect(0, 0, magnetWidth, magnetHeight);
-  const columns = magnetWidth < 370 ? 17 : 23;
-  const rows = 13;
-  const spacing = magnetWidth / columns;
-  const pointerX = pose.x * magnetWidth;
-  const pointerY = pose.y * magnetHeight;
-  const radius = Math.min(magnetWidth * .37, 156);
-  ink.lineCap = "round";
+function drawCircuit() {
+  const plate = drawing.getContext("2d");
+  const scale = Math.min(lensWidth / 520, lensHeight / 320);
+  plate.setTransform(drawing.width / lensWidth, 0, 0, drawing.height / lensHeight, 0, 0);
+  plate.translate(lensWidth / 2, lensHeight / 2 + 5);
+  plate.scale(scale, scale);
+  plate.lineCap = "round";
+  plate.lineJoin = "round";
 
-  for (let row = 0; row < rows; row += 1) {
-    const y = (.5 + row) / rows;
-    for (let column = 0; column < columns; column += 1) {
-      const x = (column + (row % 2 ? .74 : .26)) / columns;
-      const edge = Math.hypot((x - .5) / .49, (y - .5) / .47);
-      const visibility = 1 - smoothstep(.52, 1, edge);
-      if (visibility <= 0) continue;
-
-      const px = x * magnetWidth;
-      const py = y * magnetHeight;
-      const distance = Math.hypot(pointerX - px, pointerY - py);
-      const influence = (1 - smoothstep(0, radius, distance)) * pose.strength;
-      const restingAngle = (x - .5) * 2.05 + Math.sin(y * Math.PI * 2) * .3 - .43;
-      const delta = Math.atan2(pointerY - py, pointerX - px) - restingAngle;
-      const turn = Math.atan2(Math.sin(2 * delta), Math.cos(2 * delta)) / 2;
-      const angle = restingAngle + turn * influence;
-      const half = spacing * (.23 + influence * .19);
-      const dx = Math.cos(angle) * half;
-      const dy = Math.sin(angle) * half;
-
-      ink.lineWidth = 1.05 + influence * .9;
-      ink.globalAlpha = visibility * (.47 + influence * .5);
-      ink.strokeStyle = influence > .62 ? "#f6cedb" : "#da8da8";
-      ink.beginPath();
-      ink.moveTo(px - dx, py - dy);
-      ink.lineTo(px + dx, py + dy);
-      ink.stroke();
+  function line(points, color, width = 1.2, fill) {
+    plate.beginPath();
+    points.forEach(([x, y], index) => {
+      if (index === 0) plate.moveTo(x, y);
+      else plate.lineTo(x, y);
+    });
+    if (fill) {
+      plate.closePath();
+      plate.fillStyle = fill;
+      plate.fill();
     }
+    plate.strokeStyle = color;
+    plate.lineWidth = width;
+    plate.stroke();
   }
-  ink.globalAlpha = 1;
+
+  const tracks = [
+    [[-99,-46],[-136,-67],[-190,-67],[-225,-85]],
+    [[-129,-30],[-163,-48],[-215,-48]],
+    [[-143,-13],[-185,9],[-231,9]],
+    [[-111,8],[-157,33],[-202,33],[-228,47]],
+    [[-72,28],[-127,61],[-176,61],[-205,77]],
+    [[97,-48],[139,-72],[187,-72],[214,-86]],
+    [[129,-31],[167,-53],[218,-53]],
+    [[141,-6],[174,12],[228,12]],
+    [[109,15],[159,42],[201,42],[229,56]],
+    [[71,36],[119,65],[181,65],[207,79]]
+  ];
+  for (const points of tracks) {
+    line(points, "#b36e8b91");
+    const [x, y] = points[points.length - 1];
+    plate.beginPath();
+    plate.arc(x, y, 3.2, 0, Math.PI * 2);
+    plate.strokeStyle = "#d99cb6a6";
+    plate.stroke();
+  }
+
+  line([[0,-92],[152,-10],[152,7],[0,90],[-152,7],[-152,-10]], "#86556d", 1.2, "#1c1420");
+  line([[-152,-10],[0,73],[152,-10]], "#d88eae8c", 1.2);
+  line([[0,73],[0,90]], "#c581a16b");
+
+  const glass = plate.createLinearGradient(-96, -76, 84, 68);
+  glass.addColorStop(0, "#784157");
+  glass.addColorStop(.56, "#4a283b");
+  glass.addColorStop(1, "#281e2a");
+  line([[0,-92],[152,-10],[0,73],[-152,-10]], "#e5a1bbbc", 1.3, glass);
+  line([[0,-72],[116,-10],[0,52],[-116,-10]], "#d4acc579", 1, "#251a26");
+  const die = plate.createLinearGradient(0, -56, 50, 32);
+  die.addColorStop(0, "#76425d");
+  die.addColorStop(1, "#3c263d");
+  line([[0,-53],[79,-10],[0,33],[-79,-10]], "#eaaac4a6", 1.1, die);
+  for (let offset = -32; offset <= 32; offset += 8) {
+    const run = 39 - Math.abs(offset) * .72;
+    line([[offset - run, -8 + run * .54],[offset + run, -8 - run * .54]], "#ecbacf65", 1);
+  }
+}
+
+function drawLens() {
+  ink.clearRect(0, 0, lensWidth, lensHeight);
+  ink.drawImage(drawing, 0, 0, lensWidth, lensHeight);
+  if (pose.strength <= 0) return;
+
+  const x = pose.x * lensWidth;
+  const y = pose.y * lensHeight;
+  const radius = Math.min(lensWidth * .17, lensHeight * .28) * (.63 + .37 * pose.strength);
+  const zoom = 1 + .48 * pose.strength;
+  ink.save();
+  ink.beginPath();
+  ink.arc(x, y, radius, 0, Math.PI * 2);
+  ink.clip();
+  ink.globalAlpha = pose.strength * .91;
+  ink.fillStyle = "#221321";
+  ink.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  ink.globalAlpha = pose.strength;
+  ink.drawImage(drawing, x * (1 - zoom), y * (1 - zoom), lensWidth * zoom, lensHeight * zoom);
+  const sheen = ink.createLinearGradient(x - radius, y - radius, x + radius, y + radius);
+  sheen.addColorStop(0, "#fbbed94d");
+  sheen.addColorStop(.42, "#c978a218");
+  sheen.addColorStop(1, "#5d234712");
+  ink.fillStyle = sheen;
+  ink.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  ink.restore();
+  ink.save();
+  ink.globalAlpha = pose.strength;
+  ink.strokeStyle = "#f0b7d1bf";
+  ink.lineWidth = 1.25;
+  ink.beginPath();
+  ink.arc(x, y, radius, 0, Math.PI * 2);
+  ink.stroke();
+  ink.restore();
 }
 
 
-function sizeMagnet() {
-  const bounds = magnet.getBoundingClientRect();
+function sizeLens() {
+  const bounds = lens.getBoundingClientRect();
   if (!ink || !bounds.width || !bounds.height) return;
-  magnetWidth = bounds.width;
-  magnetHeight = bounds.height;
+  lensWidth = bounds.width;
+  lensHeight = bounds.height;
   const density = Math.min(devicePixelRatio || 1, 2);
-  magnet.width = Math.round(magnetWidth * density);
-  magnet.height = Math.round(magnetHeight * density);
-  ink.setTransform(magnet.width / magnetWidth, 0, 0, magnet.height / magnetHeight, 0, 0);
-  drawMagnet();
+  lens.width = Math.round(lensWidth * density);
+  lens.height = Math.round(lensHeight * density);
+  ink.setTransform(lens.width / lensWidth, 0, 0, lens.height / lensHeight, 0, 0);
+  drawing.width = lens.width;
+  drawing.height = lens.height;
+  drawCircuit();
+  drawLens();
 }
 
-function animateMagnet(time) {
-  magnetFrame = 0;
-  const elapsed = magnetTime ? Math.min(time - magnetTime, 48) : 16;
+function animateLens(time) {
+  lensFrame = 0;
+  const elapsed = lensTime ? Math.min(time - lensTime, 48) : 16;
   const ease = 1 - Math.exp(-elapsed / 63);
   for (const key of ["x", "y", "strength"]) {
     pose[key] += (targetPose[key] - pose[key]) * ease;
@@ -287,62 +352,62 @@ function animateMagnet(time) {
     Math.abs(targetPose.strength - pose.strength)
   ) > .002;
   if (!moving) Object.assign(pose, targetPose);
-  drawMagnet();
-  magnetTime = moving ? time : 0;
-  if (moving) magnetFrame = requestAnimationFrame(animateMagnet);
+  drawLens();
+  lensTime = moving ? time : 0;
+  if (moving) lensFrame = requestAnimationFrame(animateLens);
 }
 
-function requestMagnetFrame() {
-  if (ink && magnetWidth && !magnetFrame) magnetFrame = requestAnimationFrame(animateMagnet);
+function requestLensFrame() {
+  if (ink && lensWidth && !lensFrame) lensFrame = requestAnimationFrame(animateLens);
 }
 
-function trackMagnet(event) {
+function trackLens(event) {
   if (!motion.matches) return;
-  if (event.pointerType === "mouse" ? !finePointer.matches : event.pointerId !== magnetContact) return;
-  const bounds = magnet.getBoundingClientRect();
+  if (event.pointerType === "mouse" ? !finePointer.matches : event.pointerId !== lensContact) return;
+  const bounds = lens.getBoundingClientRect();
   if (!bounds.width || !bounds.height) return;
   targetPose.x = clamp((event.clientX - bounds.left) / bounds.width);
   targetPose.y = clamp((event.clientY - bounds.top) / bounds.height);
   targetPose.strength = 1;
-  requestMagnetFrame();
+  requestLensFrame();
 }
 
-function releaseMagnet() {
-  const captured = magnetContact;
-  magnetContact = null;
-  if (captured !== null && magnet.hasPointerCapture(captured)) magnet.releasePointerCapture(captured);
+function releaseLens() {
+  const captured = lensContact;
+  lensContact = null;
+  if (captured !== null && lens.hasPointerCapture(captured)) lens.releasePointerCapture(captured);
   targetPose.strength = 0;
-  requestMagnetFrame();
+  requestLensFrame();
 }
 
-magnet.addEventListener("pointerdown", (event) => {
+lens.addEventListener("pointerdown", (event) => {
   if (!motion.matches || event.pointerType === "mouse" || !event.isPrimary) return;
-  magnetContact = event.pointerId;
-  magnet.setPointerCapture(magnetContact);
-  trackMagnet(event);
+  lensContact = event.pointerId;
+  lens.setPointerCapture(lensContact);
+  trackLens(event);
 }, {passive: true});
-magnet.addEventListener("pointerenter", trackMagnet, {passive: true});
-magnet.addEventListener("pointermove", trackMagnet, {passive: true});
-magnet.addEventListener("pointerleave", (event) => {
-  if (event.pointerType === "mouse") releaseMagnet();
+lens.addEventListener("pointerenter", trackLens, {passive: true});
+lens.addEventListener("pointermove", trackLens, {passive: true});
+lens.addEventListener("pointerleave", (event) => {
+  if (event.pointerType === "mouse") releaseLens();
 });
 for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
-  magnet.addEventListener(type, (event) => {
-    if (event.pointerId === magnetContact) releaseMagnet();
+  lens.addEventListener(type, (event) => {
+    if (event.pointerId === lensContact) releaseLens();
   });
 }
 motion.addEventListener("change", () => {
-  releaseMagnet();
-  if (magnetFrame) cancelAnimationFrame(magnetFrame);
-  magnetFrame = 0;
-  magnetTime = 0;
+  releaseLens();
+  if (lensFrame) cancelAnimationFrame(lensFrame);
+  lensFrame = 0;
+  lensTime = 0;
   Object.assign(pose, targetPose);
-  if (ink && magnetWidth) drawMagnet();
+  if (ink && lensWidth) drawLens();
 });
-finePointer.addEventListener("change", releaseMagnet);
-sizeMagnet();
-if ("ResizeObserver" in window) new ResizeObserver(sizeMagnet).observe(magnet);
-else window.addEventListener("resize", sizeMagnet, {passive: true});
+finePointer.addEventListener("change", releaseLens);
+sizeLens();
+if ("ResizeObserver" in window) new ResizeObserver(sizeLens).observe(lens);
+else window.addEventListener("resize", sizeLens, {passive: true});
 
 const storyShell = document.querySelector(".story-shell");
 const storyGlow = storyShell.querySelector(".story-glow");

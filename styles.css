@@ -248,11 +248,11 @@ h1,h2,h3,p{margin:0}
   aspect-ratio:1.32;
   touch-action:pan-y pinch-zoom;
 }
-.magnet-canvas {
+.lens-canvas {
   display:block;
   width:min(100%,520px);
   aspect-ratio:13 / 8;
-  background:radial-gradient(ellipse 52% 52% at 50% 50%,#642a3e47,transparent);
+  background:radial-gradient(ellipse 56% 54% at 50% 50%,#5d253b38,transparent);
 }
 @keyframes button-shimmer{to{transform:translateX(100%)}}
 
@@ -417,7 +417,7 @@ h1,h2,h3,p{margin:0}
   font-weight:600;
 }
 .benefit-hint-pointer{display:none}
-@media(min-width:721px) and (any-hover:hover) and (any-pointer:fine) {
+@media(any-hover:hover) and (any-pointer:fine) {
   .benefit-hint-pointer{display:inline}
   .benefit-hint-touch{display:none}
 }
@@ -569,6 +569,7 @@ h1,h2,h3,p{margin:0}
     background:var(--card-fill);
     box-shadow:0 9px 22px #1009116b;
   }
+  .benefit-stage.is-ready .benefit-card.is-open .benefit-body{pointer-events:auto}
   .benefit-arrow{width:22px;height:22px}
   .benefit-arrow::before{top:8px;left:7px}
   .platform{grid-template-columns:auto minmax(0,1fr);padding:20px 17px;column-gap:14px;row-gap:13px}
