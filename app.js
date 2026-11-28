@@ -2,6 +2,7 @@ const root = document.documentElement;
 const motion = matchMedia("(prefers-reduced-motion: no-preference)");
 const opening = document.querySelector(".opening");
 const title = document.querySelector(".opening-title");
+const openingAction = document.querySelector(".opening-action");
 const dock = document.querySelector(".dock");
 const dockBrand = document.querySelector(".dock-brand");
 const wordmarkFrame = document.querySelector(".wordmark-frame");
@@ -52,6 +53,7 @@ function renderDock(time) {
   dock.classList.toggle("is-actionable", actionable);
   dock.inert = !actionable;
   dockBrand.inert = !settled;
+  openingAction.inert = animate && progress >= .72;
   dock.style.setProperty("--dock-alpha", smoothstep(.09, .64, progress));
   dock.style.setProperty("--dock-action-alpha", smoothstep(.24, .77, progress));
 
@@ -95,6 +97,7 @@ function measure() {
 
 function updateMotion() {
   dockLanded = false;
+  dockProgress = null;
   root.classList.toggle("motion", motion.matches);
   measure();
 }
@@ -105,19 +108,13 @@ window.addEventListener("scroll", requestDockFrame, {passive:true});
 window.addEventListener("resize", measure, {passive:true});
 motion.addEventListener("change", updateMotion);
 
-function prepareHeading(heading, byLetter) {
+function prepareHeading(heading) {
   const label = heading.innerText.replace(/\s+/g, " ").trim();
   const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
   const textNodes = [];
   while (walker.nextNode()) textNodes.push(walker.currentNode);
 
   let order = 0;
-  function sequence(piece) {
-    piece.classList.add("arrival-piece");
-    piece.style.setProperty("--arrival-delay", Math.min(215, order * (byLetter ? 20 : 25)) + "ms");
-    order += 1;
-  }
-
   for (const text of textNodes) {
     const fragment = document.createDocumentFragment();
     for (const token of text.data.split(/(\s+)/)) {
@@ -127,17 +124,13 @@ function prepareHeading(heading, byLetter) {
       }
       const word = document.createElement("span");
       word.className = "arrival-word";
-      if (byLetter) {
-        for (const character of token) {
-          const letter = document.createElement("span");
-          letter.className = "arrival-letter";
-          letter.textContent = character;
-          sequence(letter);
-          word.append(letter);
-        }
-      } else {
-        sequence(word);
-        word.textContent = token;
+      for (const character of token) {
+        const letter = document.createElement("span");
+        letter.className = "arrival-letter arrival-piece";
+        letter.textContent = character;
+        letter.style.setProperty("--arrival-delay", Math.min(215, order * 20) + "ms");
+        order += 1;
+        word.append(letter);
       }
       word.setAttribute("aria-hidden", "true");
       fragment.append(word);
@@ -157,11 +150,10 @@ if ("IntersectionObserver" in window) {
     }
   }, {threshold:.12});
 
-  for (const heading of document.querySelectorAll("#idea-title, #how-title")) {
-    prepareHeading(heading, heading.id === "how-title");
-    arrivals.observe(heading);
-  }
-  for (const element of document.querySelectorAll(".story p, .story-field, .benefits li, #download-title, .platform")) {
+  const benefitsHeading = document.querySelector("#how-title");
+  prepareHeading(benefitsHeading);
+  arrivals.observe(benefitsHeading);
+  for (const element of document.querySelectorAll(".story-copy, .story-field, .benefits li, #download-title, .platform")) {
     element.classList.add("arrival-block");
     arrivals.observe(element);
   }
