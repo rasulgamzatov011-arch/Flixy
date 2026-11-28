@@ -213,58 +213,13 @@ h1,h2,h3,p{margin:0}
   aspect-ratio:1.32;
   touch-action:pan-y pinch-zoom;
 }
-.signal-grid {
-  --grid-columns:16;
-  --grid-rows:10;
-  --signal-shape:polygon(18.75% 40%,56.25% 40%,56.25% 20%,62.5% 20%,62.5% 30%,68.75% 30%,68.75% 40%,75% 40%,75% 60%,68.75% 60%,68.75% 70%,62.5% 70%,62.5% 80%,56.25% 80%,56.25% 60%,18.75% 60%);
-  position:relative;
-  isolation:isolate;
-  overflow:hidden;
-  width:min(100%,480px);
-  aspect-ratio:16 / 10;
-  background:radial-gradient(ellipse at 56% 52%,#3b1b26 0%,#211117 39%,transparent 76%);
-  mask-image:radial-gradient(ellipse 72% 79% at center,#000 32%,#000b 63%,transparent 94%);
+.fiber-canvas {
+  display:block;
+  width:min(100%,520px);
+  aspect-ratio:13 / 8;
+  background:radial-gradient(ellipse 58% 43% at 54% 51%,#63213830,transparent);
 }
-.signal-grid::before,.signal-grid::after,.signal-sweep,.signal-pixels {
-  position:absolute;
-  inset:0;
-  pointer-events:none;
-}
-.signal-grid::before {
-  content:"";
-  clip-path:var(--signal-shape);
-  background:linear-gradient(90deg,#693043 17%,#a65c70 53%,#d28b9f 78%);
-}
-.signal-grid::after {
-  content:"";
-  background-image:linear-gradient(90deg,#10080c77 1px,transparent 1px),linear-gradient(#10080c77 1px,transparent 1px);
-  background-size:calc(100% / var(--grid-columns)) calc(100% / var(--grid-rows));
-}
-.signal-pixels {
-  display:grid;
-  grid-template-columns:repeat(var(--grid-columns),minmax(0,1fr));
-  grid-template-rows:repeat(var(--grid-rows),minmax(0,1fr));
-  background-image:linear-gradient(90deg,#d895a52c 1px,transparent 1px),linear-gradient(#d895a52c 1px,transparent 1px);
-  background-size:calc(100% / var(--grid-columns)) calc(100% / var(--grid-rows));
-}
-.signal-pixel {
-  opacity:0;
-  background:#ffc1d0;
-  box-shadow:inset 1px 1px 0 #ffe7ed70;
-}
-.signal-sweep{clip-path:var(--signal-shape)}
-.signal-sweep::before {
-  content:"";
-  position:absolute;
-  inset:0;
-  background:linear-gradient(115deg,transparent 30%,#ffe4eb94 50%,transparent 70%);
-  transform:translateX(-100%);
-}
-@keyframes signal-sweep{to{transform:translateX(100%)}}
-
-@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
-  .motion .signal-grid{cursor:crosshair}
-}
+@keyframes button-shimmer{to{transform:translateX(100%)}}
 
 .reading-flow{background:var(--wine);border-block:1px solid #e2a8b626}
 .guide{padding-block:clamp(55px,8.1vw,114px)}
@@ -361,7 +316,7 @@ h1,h2,h3,p{margin:0}
   .opening-title{animation:scene-in .55s .1s both}
   .opening-copy{animation:copy-in .58s .25s var(--ease) both}
   .opening-subtitle,.opening-action{animation:scene-in .52s .28s both}
-  .opening-action:is(:hover,:focus-visible)::before{animation:signal-sweep .78s var(--ease) both}
+  .opening-action:is(:hover,:focus-visible)::before{animation:button-shimmer .78s var(--ease) both}
   .opening-tapes{animation:scene-in .65s both}
   .hero-tape{animation:tape-in .78s var(--ease) both}
   .hero-stripe-top,.hero-print-top{--tape-offset:-15px}
@@ -381,7 +336,6 @@ h1,h2,h3,p{margin:0}
   .motion .arrival-block:focus-within{transition-delay:0ms}
   .motion .story-copy.arrival-block{transition-property:opacity,transform,filter}
   .motion .story-copy.arrival-block:not(.in-view){filter:blur(4px)}
-  .motion .story-field.in-view .signal-sweep::before{animation:signal-sweep 1.1s .2s var(--ease) both}
   .motion .benefits li:nth-child(2){--arrival-delay:75ms}
   .motion .benefits li:nth-child(3){--arrival-delay:130ms}
 }

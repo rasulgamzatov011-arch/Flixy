@@ -160,104 +160,129 @@ if ("IntersectionObserver" in window) {
   arrivals.observe(wordmarkFrame);
 } else wordmarkFrame.classList.add("in-view");
 
-const field = document.querySelector(".story-field");
-const signalGrid = field.querySelector(".signal-grid");
-const pixelLayer = signalGrid.querySelector(".signal-pixels");
-const gridStyle = getComputedStyle(signalGrid);
-const columns = Number(gridStyle.getPropertyValue("--grid-columns"));
-const rows = Number(gridStyle.getPropertyValue("--grid-rows"));
-const pixels = Array.from({length: columns * rows}, () => {
-  const pixel = document.createElement("span");
-  pixel.className = "signal-pixel";
-  return pixel;
-});
-pixelLayer.append(...pixels);
-
+const fiber = document.querySelector(".fiber-canvas");
+const ink = fiber.getContext("2d");
 const finePointer = matchMedia("(any-hover: hover) and (any-pointer: fine)");
-const litPixels = new Map();
-let fieldFrame = 0;
-let fieldPoint;
-let lastCell;
-let contactId = null;
+const pose = {x: .5, y: .5, strength: 0};
+const targetPose = {...pose};
+let fiberWidth = 0;
+let fiberHeight = 0;
+let fiberFrame = 0;
+let fiberTime = 0;
+let fiberContact = null;
 
-function lightCell(col, row, strength) {
-  if (col < 0 || row < 0 || col >= columns || row >= rows) return;
-  const pixel = pixels[row * columns + col];
-  const previous = litPixels.get(pixel);
-  const previousOpacity = previous ? Number(getComputedStyle(pixel).opacity) : 0;
-  previous?.cancel();
-  const animation = pixel.animate(
-    [{opacity: Math.max(strength, previousOpacity)}, {opacity: 0}],
-    {duration: 670, easing: "cubic-bezier(.2,.58,.34,1)"}
-  );
-  litPixels.set(pixel, animation);
-  animation.onfinish = () => litPixels.delete(pixel);
-}
+function drawFiber() {
+  ink.clearRect(0, 0, fiberWidth, fiberHeight);
+  const gradient = ink.createLinearGradient(0, 0, fiberWidth, 0);
+  gradient.addColorStop(0, "#53283900");
+  gradient.addColorStop(.19, "#9e4b66");
+  gradient.addColorStop(.55, "#f1afbf");
+  gradient.addColorStop(.83, "#bd5d7c");
+  gradient.addColorStop(1, "#70334900");
 
-function paintSignal() {
-  fieldFrame = 0;
-  const bounds = signalGrid.getBoundingClientRect();
-  if (!bounds.width || !bounds.height) return;
-  const col = Math.min(columns - 1, Math.floor(clamp((fieldPoint.x - bounds.left) / bounds.width) * columns));
-  const row = Math.min(rows - 1, Math.floor(clamp((fieldPoint.y - bounds.top) / bounds.height) * rows));
-  if (lastCell?.col === col && lastCell.row === row) return;
-
-  if (lastCell) {
-    const dx = col - lastCell.col;
-    const dy = row - lastCell.row;
-    const distance = Math.max(Math.abs(dx), Math.abs(dy));
-    for (let step = 1; step < distance; step += 1) {
-      lightCell(lastCell.col + Math.round(dx * step / distance), lastCell.row + Math.round(dy * step / distance), .48);
+  const strandCount = fiberWidth < 360 ? 13 : 19;
+  const steps = 64;
+  ink.strokeStyle = gradient;
+  for (let strand = 0; strand < strandCount; strand += 1) {
+    const offset = strand / (strandCount - 1) * 2 - 1;
+    const center = 1 - Math.abs(offset);
+    ink.lineWidth = .75 + center * .5;
+    ink.globalAlpha = .4 + center * .52;
+    ink.beginPath();
+    for (let point = 0; point <= steps; point += 1) {
+      const x = point / steps;
+      const belly = Math.sin(x * Math.PI);
+      const wave = .54 + .14 * Math.sin(x * Math.PI * 2 - .47) - x * .08;
+      const spread = .024 + .13 * belly;
+      const focus = Math.exp(-Math.pow((x - pose.x) * 4, 2));
+      const pull = (.075 + (pose.y - .5) * .54 - offset * .09) * focus * belly * pose.strength;
+      const y = wave + offset * spread + pull;
+      if (point === 0) ink.moveTo(0, y * fiberHeight);
+      else ink.lineTo(x * fiberWidth, y * fiberHeight);
     }
+    ink.stroke();
   }
-  for (let dy = -1; dy <= 1; dy += 1) {
-    for (let dx = -1; dx <= 1; dx += 1) {
-      lightCell(col + dx, row + dy, .84 / (1 + 2 * (Math.abs(dx) + Math.abs(dy))));
-    }
+  ink.globalAlpha = 1;
+}
+
+function sizeFiber() {
+  const bounds = fiber.getBoundingClientRect();
+  if (!ink || !bounds.width || !bounds.height) return;
+  fiberWidth = bounds.width;
+  fiberHeight = bounds.height;
+  const density = Math.min(devicePixelRatio || 1, 2);
+  fiber.width = Math.round(fiberWidth * density);
+  fiber.height = Math.round(fiberHeight * density);
+  ink.setTransform(fiber.width / fiberWidth, 0, 0, fiber.height / fiberHeight, 0, 0);
+  drawFiber();
+}
+
+function animateFiber(time) {
+  fiberFrame = 0;
+  const elapsed = fiberTime ? Math.min(time - fiberTime, 48) : 16;
+  const ease = 1 - Math.exp(-elapsed / 63);
+  for (const key of ["x", "y", "strength"]) {
+    pose[key] += (targetPose[key] - pose[key]) * ease;
   }
-  lastCell = {col, row};
+  const moving = Math.max(
+    Math.abs(targetPose.x - pose.x),
+    Math.abs(targetPose.y - pose.y),
+    Math.abs(targetPose.strength - pose.strength)
+  ) > .002;
+  if (!moving) Object.assign(pose, targetPose);
+  drawFiber();
+  fiberTime = moving ? time : 0;
+  if (moving) fiberFrame = requestAnimationFrame(animateFiber);
 }
 
-function trackField(event) {
-  fieldPoint = {x: event.clientX, y: event.clientY};
-  if (!fieldFrame) fieldFrame = requestAnimationFrame(paintSignal);
+function requestFiberFrame() {
+  if (ink && fiberWidth && !fiberFrame) fiberFrame = requestAnimationFrame(animateFiber);
 }
 
-function resetField() {
-  if (fieldFrame) cancelAnimationFrame(fieldFrame);
-  fieldFrame = 0;
-  lastCell = undefined;
-  const captured = contactId;
-  contactId = null;
-  if (captured !== null && signalGrid.hasPointerCapture(captured)) signalGrid.releasePointerCapture(captured);
-}
-
-signalGrid.addEventListener("pointerdown", (event) => {
-  if (event.pointerType === "mouse" || !event.isPrimary || !motion.matches) return;
-  contactId = event.pointerId;
-  signalGrid.setPointerCapture(contactId);
-  trackField(event);
-}, {passive: true});
-
-function moveField(event) {
+function trackFiber(event) {
   if (!motion.matches) return;
-  if (event.pointerType === "mouse" ? finePointer.matches : event.pointerId === contactId) trackField(event);
+  if (event.pointerType === "mouse" ? !finePointer.matches : event.pointerId !== fiberContact) return;
+  const bounds = fiber.getBoundingClientRect();
+  if (!bounds.width || !bounds.height) return;
+  targetPose.x = clamp((event.clientX - bounds.left) / bounds.width);
+  targetPose.y = clamp((event.clientY - bounds.top) / bounds.height);
+  targetPose.strength = 1;
+  requestFiberFrame();
 }
 
-signalGrid.addEventListener("pointerenter", moveField, {passive: true});
-signalGrid.addEventListener("pointermove", moveField, {passive: true});
+function releaseFiber() {
+  const captured = fiberContact;
+  fiberContact = null;
+  if (captured !== null && fiber.hasPointerCapture(captured)) fiber.releasePointerCapture(captured);
+  targetPose.strength = 0;
+  requestFiberFrame();
+}
+
+fiber.addEventListener("pointerdown", (event) => {
+  if (!motion.matches || event.pointerType === "mouse" || !event.isPrimary) return;
+  fiberContact = event.pointerId;
+  fiber.setPointerCapture(fiberContact);
+  trackFiber(event);
+}, {passive: true});
+fiber.addEventListener("pointerenter", trackFiber, {passive: true});
+fiber.addEventListener("pointermove", trackFiber, {passive: true});
+fiber.addEventListener("pointerleave", (event) => {
+  if (event.pointerType === "mouse") releaseFiber();
+});
 for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
-  signalGrid.addEventListener(type, (event) => {
-    if (event.pointerId === contactId) resetField();
+  fiber.addEventListener(type, (event) => {
+    if (event.pointerId === fiberContact) releaseFiber();
   });
 }
-signalGrid.addEventListener("pointerleave", (event) => {
-  if (event.pointerType === "mouse") resetField();
-});
-
 motion.addEventListener("change", () => {
-  resetField();
-  for (const animation of litPixels.values()) animation.cancel();
-  litPixels.clear();
+  releaseFiber();
+  if (fiberFrame) cancelAnimationFrame(fiberFrame);
+  fiberFrame = 0;
+  fiberTime = 0;
+  Object.assign(pose, targetPose);
+  if (ink && fiberWidth) drawFiber();
 });
-finePointer.addEventListener("change", resetField);
+finePointer.addEventListener("change", releaseFiber);
+sizeFiber();
+if ("ResizeObserver" in window) new ResizeObserver(sizeFiber).observe(fiber);
+else window.addEventListener("resize", sizeFiber, {passive: true});
