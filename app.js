@@ -5,8 +5,6 @@ const title = document.querySelector(".opening-title");
 const openingAction = document.querySelector(".opening-action");
 const dock = document.querySelector(".dock");
 const dockBrand = document.querySelector(".dock-brand");
-const wordmarkFrame = document.querySelector(".wordmark-frame");
-const wordmark = document.querySelector(".wordmark");
 
 let scrollFrame = 0;
 let distance = 1;
@@ -87,13 +85,9 @@ function measure() {
     scaleY:destination.height / titleHeight
   };
   distance = Math.max(130, Math.min(320, -flight.y * 1.13));
-  if (wordmark.offsetWidth) {
-    wordmark.style.setProperty("--word-scale", wordmarkFrame.clientWidth * 1.055 / wordmark.offsetWidth);
-  }
   lastProgress = -1;
   requestDockFrame();
 }
-
 
 function updateMotion() {
   dockLanded = false;
@@ -101,12 +95,6 @@ function updateMotion() {
   root.classList.toggle("motion", motion.matches);
   measure();
 }
-
-updateMotion();
-document.fonts?.ready.then(measure);
-window.addEventListener("scroll", requestDockFrame, {passive:true});
-window.addEventListener("resize", measure, {passive:true});
-motion.addEventListener("change", updateMotion);
 
 function prepareHeading(heading) {
   const label = heading.innerText.replace(/\s+/g, " ").trim();
@@ -128,7 +116,7 @@ function prepareHeading(heading) {
         const letter = document.createElement("span");
         letter.className = "arrival-letter arrival-piece";
         letter.textContent = character;
-        letter.style.setProperty("--arrival-delay", Math.min(215, order * 20) + "ms");
+        letter.style.setProperty("--arrival-delay", Math.min(150, order * 10) + "ms");
         order += 1;
         word.append(letter);
       }
@@ -153,17 +141,18 @@ if ("IntersectionObserver" in window) {
   const benefitsHeading = document.querySelector("#how-title");
   prepareHeading(benefitsHeading);
   arrivals.observe(benefitsHeading);
-  for (const element of document.querySelectorAll(".story-copy, .story-field, .benefit-stage, #download-title, .platform")) {
+  for (const element of document.querySelectorAll(".story-copy, .story-field, .benefit-stage, .download-inner > .platform-copy, .platform, .file-print")) {
     element.classList.add("arrival-block");
     arrivals.observe(element);
   }
-  arrivals.observe(wordmarkFrame);
-} else wordmarkFrame.classList.add("in-view");
+  arrivals.observe(document.querySelector(".download"));
+}
 
 const benefitStage = document.querySelector(".benefit-stage");
-const benefitItems = Array.from(benefitStage.querySelectorAll(".benefits > li"), lane => ({
-  lane,
+const benefitList = benefitStage.querySelector(".benefits");
+const benefitItems = Array.from(benefitList.children, lane => ({
   card: lane.querySelector(".benefit-card"),
+  tab: lane.querySelector(".benefit-tab"),
   button: lane.querySelector(".benefit-toggle"),
   body: lane.querySelector(".benefit-body")
 }));
@@ -194,9 +183,25 @@ for (const item of benefitItems) {
 benefitStage.classList.add("is-ready");
 benefitStage.addEventListener("pointermove", (event) => {
   if (event.pointerType !== "mouse") return;
-  const item = benefitItems.find(candidate => candidate.button.contains(event.target));
-  if (item) showCard(item, true);
-  else if (openedByMouse && !openCard.lane.contains(event.target)) showCard(null);
+
+  // The trigger row stays in place while the cards slide out of it.
+  const rowBottom = benefitList.getBoundingClientRect().bottom;
+  const x = event.clientX;
+  const y = event.clientY;
+  const item = benefitItems.find(candidate => {
+    const {left, right, height} = candidate.tab.getBoundingClientRect();
+    return x >= left && x < right && y >= rowBottom - height && y < rowBottom;
+  });
+  if (item) {
+    showCard(item, true);
+    return;
+  }
+  if (!openedByMouse) return;
+
+  const {left, right} = openCard.tab.getBoundingClientRect();
+  const cardTop = openCard.card.getBoundingClientRect().top;
+  const inOpenColumn = x >= left && x < right && y >= cardTop && y < rowBottom;
+  if (!inOpenColumn && !openCard.body.contains(event.target)) showCard(null);
 }, {passive: true});
 benefitStage.addEventListener("pointerleave", (event) => {
   if (event.pointerType === "mouse" && openedByMouse) showCard(null);
@@ -211,9 +216,9 @@ benefitStage.addEventListener("keydown", (event) => {
   }
 });
 const lens = document.querySelector(".lens-canvas");
+const lensField = lens.closest(".story-field");
 const ink = lens.getContext("2d");
 const drawing = document.createElement("canvas");
-const finePointer = matchMedia("(any-hover: hover) and (any-pointer: fine)");
 const pose = {x: .5, y: .5, strength: 0};
 const targetPose = {...pose};
 let lensWidth = 0;
@@ -295,8 +300,8 @@ function drawLens() {
 
   const x = pose.x * lensWidth;
   const y = pose.y * lensHeight;
-  const radius = Math.min(lensWidth * .17, lensHeight * .28) * (.63 + .37 * pose.strength);
-  const zoom = 1 + .48 * pose.strength;
+  const radius = Math.min(lensWidth * .185, lensHeight * .3) * (.7 + .3 * pose.strength);
+  const zoom = 1 + .57 * pose.strength;
   ink.save();
   ink.beginPath();
   ink.arc(x, y, radius, 0, Math.PI * 2);
@@ -315,7 +320,7 @@ function drawLens() {
   ink.restore();
   ink.save();
   ink.globalAlpha = pose.strength;
-  ink.strokeStyle = "#f0b7d1bf";
+  ink.strokeStyle = "#f4c2d8df";
   ink.lineWidth = 1.25;
   ink.beginPath();
   ink.arc(x, y, radius, 0, Math.PI * 2);
@@ -362,8 +367,7 @@ function requestLensFrame() {
 }
 
 function trackLens(event) {
-  if (!motion.matches) return;
-  if (event.pointerType === "mouse" ? !finePointer.matches : event.pointerId !== lensContact) return;
+  if (!motion.matches || (event.pointerType !== "mouse" && event.pointerId !== lensContact)) return;
   const bounds = lens.getBoundingClientRect();
   if (!bounds.width || !bounds.height) return;
   targetPose.x = clamp((event.clientX - bounds.left) / bounds.width);
@@ -375,36 +379,35 @@ function trackLens(event) {
 function releaseLens() {
   const captured = lensContact;
   lensContact = null;
-  if (captured !== null && lens.hasPointerCapture(captured)) lens.releasePointerCapture(captured);
+  if (captured !== null && lensField.hasPointerCapture(captured)) lensField.releasePointerCapture(captured);
   targetPose.strength = 0;
   requestLensFrame();
 }
 
-lens.addEventListener("pointerdown", (event) => {
+lensField.addEventListener("pointerdown", (event) => {
   if (!motion.matches || event.pointerType === "mouse" || !event.isPrimary) return;
   lensContact = event.pointerId;
-  lens.setPointerCapture(lensContact);
+  lensField.setPointerCapture(lensContact);
   trackLens(event);
 }, {passive: true});
-lens.addEventListener("pointerenter", trackLens, {passive: true});
-lens.addEventListener("pointermove", trackLens, {passive: true});
-lens.addEventListener("pointerleave", (event) => {
+lensField.addEventListener("pointerenter", trackLens, {passive: true});
+lensField.addEventListener("pointermove", trackLens, {passive: true});
+lensField.addEventListener("pointerleave", (event) => {
   if (event.pointerType === "mouse") releaseLens();
 });
 for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
-  lens.addEventListener(type, (event) => {
+  lensField.addEventListener(type, (event) => {
     if (event.pointerId === lensContact) releaseLens();
   });
 }
-motion.addEventListener("change", () => {
+function resetLens() {
   releaseLens();
   if (lensFrame) cancelAnimationFrame(lensFrame);
   lensFrame = 0;
   lensTime = 0;
   Object.assign(pose, targetPose);
   if (ink && lensWidth) drawLens();
-});
-finePointer.addEventListener("change", releaseLens);
+}
 sizeLens();
 if ("ResizeObserver" in window) new ResizeObserver(sizeLens).observe(lens);
 else window.addEventListener("resize", sizeLens, {passive: true});
@@ -415,7 +418,7 @@ let glowFrame = 0;
 let glowPoint;
 
 function trackGlow(event) {
-  if (!motion.matches || !finePointer.matches || event.pointerType !== "mouse") return;
+  if (!motion.matches || event.pointerType !== "mouse") return;
   glowPoint = {x: event.clientX, y: event.clientY};
   if (glowFrame) return;
   glowFrame = requestAnimationFrame(() => {
@@ -435,5 +438,14 @@ function hideGlow() {
 
 storyShell.addEventListener("pointermove", trackGlow, {passive: true});
 storyShell.addEventListener("pointerleave", hideGlow);
-motion.addEventListener("change", hideGlow);
-finePointer.addEventListener("change", hideGlow);
+motion.addEventListener("change", () => {
+  updateMotion();
+  if (!motion.matches) {
+    resetLens();
+    hideGlow();
+  }
+});
+window.addEventListener("scroll", requestDockFrame, {passive:true});
+window.addEventListener("resize", measure, {passive:true});
+updateMotion();
+document.fonts?.ready.then(measure);
