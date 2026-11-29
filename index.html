@@ -2,116 +2,77 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Flixy — передача фото, видео и документов с iPhone на Windows по Wi‑Fi.">
-<meta name="theme-color" content="#111014">
+<meta name="theme-color" content="#5a0f23">
 <title>Flixy — с iPhone на Windows</title>
-<link rel="icon" href="./assets/icon.svg?v=10" type="image/svg+xml">
+<link rel="icon" href="./assets/icon.svg?v=11" type="image/svg+xml">
 <link rel="preload" href="./assets/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./styles.css?v=29">
-<script defer src="./app.js?v=26"></script>
+<link rel="stylesheet" href="./styles.css?v=30">
+<script defer src="./app.js?v=30"></script>
 </head>
-<body id="top" tabindex="-1">
+<body id="top">
 <a class="skip" href="#idea">К содержанию</a>
 
-<nav class="dock" aria-label="Навигация" inert>
-  <a class="dock-brand" href="#top" aria-label="Flixy, наверх"><span>Flixy</span></a>
-  <a class="dock-link" href="#how">Возможности</a>
-  <a class="dock-download" href="#download">Windows</a>
-</nav>
+<header class="bar">
+  <a class="brand" href="#top">Flixy</a>
+  <nav aria-label="Разделы">
+    <a href="#how">Возможности</a>
+    <a href="#download" class="pill">Windows</a>
+  </nav>
+</header>
 
 <main>
-  <section class="opening" aria-labelledby="flixy-title">
-    <div class="opening-scene" aria-hidden="true">
-      <span class="opening-light"></span>
-      <span class="opening-light-white"></span>
-      <div class="opening-tapes">
-        <div class="hero-tape hero-tape-striped hero-stripe-top"></div>
-        <div class="hero-tape hero-tape-striped hero-stripe-bottom"></div>
-        <div class="hero-tape hero-tape-printed hero-print-top"><span>Flixy</span><span>Flixy</span><span>Flixy</span><span>Flixy</span><span>Flixy</span><span>Flixy</span><span>Flixy</span><span>Flixy</span><span>Flixy</span></div>
-        <div class="hero-tape hero-tape-printed hero-print-bottom"><span>Flixy</span><span>Flixy</span><span>Flixy</span><span>Flixy</span><span>Flixy</span><span>Flixy</span><span>Flixy</span><span>Flixy</span><span>Flixy</span></div>
-      </div>
-    </div>
-    <h1 class="opening-title" id="flixy-title">Flixy</h1>
-    <div class="opening-copy">
-      <p class="opening-subtitle">Передача файлов с iPhone на Windows</p>
-      <a class="opening-action" href="#download">Версия для Windows <span aria-hidden="true">↓</span></a>
+  <section class="hero">
+    <h1>Flixy</h1>
+    <p>Передача файлов с iPhone на Windows</p>
+    <a class="btn" href="#download">Версия для Windows <span aria-hidden="true">↓</span></a>
+  </section>
+
+  <section class="block" id="idea" aria-labelledby="idea-t">
+    <h2 id="idea-t" class="lead reveal">Зачем искать кабель и загружать файлы в облако? <em>iPhone и компьютер уже рядом.</em></h2>
+  </section>
+
+  <section class="block" id="how" aria-labelledby="how-t">
+    <h2 id="how-t" class="reveal">Почему <em>именно Flixy?</em></h2>
+    <ol class="list reveal" role="list">
+      <li class="item">
+        <button class="row" type="button" aria-expanded="false" aria-controls="b1"><span>Всё в Safari</span><i aria-hidden="true"></i></button>
+        <div class="body" id="b1"><p>Выбирайте файлы и следите за передачей на одной странице.</p></div>
+      </li>
+      <li class="item">
+        <button class="row" type="button" aria-expanded="false" aria-controls="b2"><span>Локальная сеть</span><i aria-hidden="true"></i></button>
+        <div class="body" id="b2"><p>Фото, видео и документы передаются по Wi‑Fi прямо на компьютер.</p></div>
+      </li>
+      <li class="item">
+        <button class="row" type="button" aria-expanded="false" aria-controls="b3"><span>QR-код</span><i aria-hidden="true"></i></button>
+        <div class="body" id="b3"><p>Наведите камеру iPhone на код на экране компьютера и откройте ссылку.</p></div>
+      </li>
+    </ol>
+    <p class="hint"><span class="h-mouse">Наведите на карточку</span><span class="h-touch">Нажмите на карточку</span></p>
+  </section>
+
+  <section class="dl" id="download" aria-labelledby="dl-t">
+    <div class="in reveal">
+      <h2 id="dl-t">Flixy для <em>Windows</em></h2>
+      <p>Принимайте фото, видео и документы с iPhone по Wi‑Fi.</p>
+      <div class="status"><code>.exe</code><span>Скачивание пока недоступно</span></div>
     </div>
   </section>
 
-  <div class="story-shell">
-    <span class="story-glow" aria-hidden="true"></span>
-    <section class="story wrap" id="idea" aria-labelledby="idea-title" tabindex="-1">
-      <div class="story-copy">
-        <h2 id="idea-title"><span>Зачем искать кабель и загружать файлы в облако?</span> <em>iPhone и компьютер уже рядом.</em></h2>
-      </div>
-      <div class="story-field" aria-hidden="true">
-        <canvas class="lens-canvas" width="520" height="320"></canvas>
-      </div>
-    </section>
-  </div>
-
-  <div class="reading-flow">
-    <section class="guide wrap" id="how" aria-labelledby="how-title" tabindex="-1">
-      <h2 id="how-title">Почему <em>именно Flixy?</em></h2>
-      <div class="benefit-stage">
-        <ol class="benefits" role="list">
-          <li><article class="benefit-card">
-            <div class="benefit-tab"><h3 id="safari-label">Всё в Safari</h3><button class="benefit-toggle" type="button" aria-labelledby="safari-label" aria-controls="benefit-safari" aria-expanded="false"><span class="benefit-arrow" aria-hidden="true"></span></button></div>
-            <div class="benefit-body" id="benefit-safari"><p>Выбирайте файлы и следите за передачей на одной странице.</p></div>
-          </article></li>
-          <li><article class="benefit-card">
-            <div class="benefit-tab"><h3 id="network-label">Локальная сеть</h3><button class="benefit-toggle" type="button" aria-labelledby="network-label" aria-controls="benefit-network" aria-expanded="false"><span class="benefit-arrow" aria-hidden="true"></span></button></div>
-            <div class="benefit-body" id="benefit-network"><p>Фото, видео и документы передаются по Wi‑Fi прямо на компьютер.</p></div>
-          </article></li>
-          <li><article class="benefit-card">
-            <div class="benefit-tab"><h3 id="qr-label">QR-код</h3><button class="benefit-toggle" type="button" aria-labelledby="qr-label" aria-controls="benefit-qr" aria-expanded="false"><span class="benefit-arrow" aria-hidden="true"></span></button></div>
-            <div class="benefit-body" id="benefit-qr"><p>Наведите камеру iPhone на код на экране компьютера и откройте ссылку.</p></div>
-          </article></li>
-        </ol>
-        <div class="benefit-wall">
-          <p><span class="benefit-hint-pointer">Наведите на карточку</span><span class="benefit-hint-touch">Нажмите на карточку</span></p>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <section class="download" id="download" aria-labelledby="download-title" tabindex="-1">
-    <div class="download-inner wrap">
-      <div class="platform-copy">
-        <h2 id="download-title">Flixy для <em>Windows</em></h2>
-        <p>Принимайте фото, видео и документы с iPhone по Wi‑Fi.</p>
-      </div>
-      <div class="platform">
-        <div class="windows-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-        <div class="platform-copy"><code>.exe</code><p>Скачивание пока недоступно</p></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="file-finale" aria-labelledby="formats-title">
-    <div class="file-finale-inner wrap">
-      <h2 id="formats-title">Что можно <em>передать</em></h2>
-      <ul class="file-print" role="list">
-        <li class="file-sheet file-sheet-photo">
-          <span class="file-mark file-mark-photo" aria-hidden="true"></span>
-          <span class="file-sheet-label">Фото</span>
-        </li>
-        <li class="file-sheet file-sheet-video">
-          <span class="file-mark file-mark-video" aria-hidden="true"></span>
-          <span class="file-sheet-label">Видео</span>
-        </li>
-        <li class="file-sheet file-sheet-doc">
-          <span class="file-mark file-mark-doc" aria-hidden="true"></span>
-          <span class="file-sheet-label">Документы</span>
-        </li>
-      </ul>
-    </div>
+  <section class="block" aria-labelledby="fm-t">
+    <h2 id="fm-t" class="reveal">Что можно <em>передать</em></h2>
+    <ul class="formats" role="list">
+      <li class="reveal">Фото</li>
+      <li class="reveal">Видео</li>
+      <li class="reveal">Документы</li>
+    </ul>
   </section>
 </main>
 
-<footer class="footer">
-  <div class="footer-top wrap"><span class="footer-brand">Flixy</span><a href="#top">Наверх <span aria-hidden="true">↑</span></a></div>
+<footer>
+  <span class="brand">Flixy</span>
+  <a href="#top">Наверх <span aria-hidden="true">↑</span></a>
 </footer>
 </body>
 </html>
