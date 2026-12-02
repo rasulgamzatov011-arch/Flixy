@@ -2,14 +2,14 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Flixy — передача фото, видео и документов с iPhone на Windows по Wi‑Fi.">
 <meta name="theme-color" content="#111014">
 <title>Flixy — с iPhone на Windows</title>
 <link rel="icon" href="./assets/icon.svg?v=10" type="image/svg+xml">
 <link rel="preload" href="./assets/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="./styles.css?v=30">
-<script defer src="./app.js?v=27"></script>
+<link rel="stylesheet" href="./styles.css?v=31">
+<script defer src="./app.js?v=28"></script>
 </head>
 <body id="top" tabindex="-1">
 <a class="skip" href="#idea">К содержанию</a>
@@ -82,7 +82,7 @@
         <h2 id="download-title">Flixy на <em>GitHub</em></h2>
         <p>Проект в разработке. Следите за обновлениями в репозитории.</p>
       </div>
-      <a class="repository-action" href="https://github.com/rasulgamzatov011-arch/Flixy">Открыть репозиторий <span aria-hidden="true">↗</span></a>
+      <a class="repository-action" href="https://github.com/rasulgamzatov011-arch/Flixy">Открыть репозиторий <span class="repository-arrow" aria-hidden="true">↗</span></a>
     </div>
   </section>
 
@@ -93,14 +93,20 @@
         <p>Для передачи подключите iPhone и компьютер к одной сети Wi‑Fi.</p>
       </div>
       <div class="network-art" aria-hidden="true">
-        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        <div class="network-orbit">
+          <span class="network-node"></span>
+          <span class="network-node"></span>
+        </div>
       </div>
     </div>
   </section>
 </main>
 
 <footer class="footer">
-  <div class="footer-top wrap"><span class="footer-brand">Flixy</span><a href="#top">Наверх <span aria-hidden="true">↑</span></a></div>
+  <div class="footer-top wrap">
+    <span class="footer-brand"><img src="./assets/icon.svg?v=10" width="30" height="30" alt="">Flixy</span>
+    <a href="#top">Наверх <span aria-hidden="true">↑</span></a>
+  </div>
 </footer>
 </body>
 </html>

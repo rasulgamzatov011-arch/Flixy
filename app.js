@@ -5,6 +5,7 @@ const title = document.querySelector(".opening-title");
 const openingAction = document.querySelector(".opening-action");
 const dock = document.querySelector(".dock");
 const dockBrand = document.querySelector(".dock-brand");
+const dockAction = dock.querySelector(".dock-download");
 const dockStart = 28;
 
 let scrollFrame = 0;
@@ -32,6 +33,7 @@ function renderDock(time) {
   if (dockLanded && y < dockStart + distance - 22) dockLanded = false;
   const target = animate ? (dockLanded ? 1 : clamp((y - dockStart) / distance)) : Number(y > 37);
   const heroHasPassed = y > openingHeight;
+  opening.classList.toggle("is-offscreen", heroHasPassed);
   if (!animate || dockProgress === null || heroHasPassed || Math.abs(target - dockProgress) < .002) {
     dockProgress = target;
   } else {
@@ -47,14 +49,17 @@ function renderDock(time) {
   const settled = progress === 1;
   if (settled && animate) dockLanded = true;
   const actionable = progress >= .54;
+  const activeElement = document.activeElement;
+  openingAction.inert = animate && progress >= .72;
   dock.classList.toggle("is-visible", progress > .09);
   dock.classList.toggle("is-ready", settled);
   dock.classList.toggle("is-actionable", actionable);
   dock.inert = !actionable;
   dockBrand.inert = !settled;
-  openingAction.inert = animate && progress >= .72;
   dock.style.setProperty("--dock-alpha", smoothstep(.09, .64, progress));
   dock.style.setProperty("--dock-action-alpha", smoothstep(.24, .77, progress));
+  if (!actionable && dock.contains(activeElement)) openingAction.focus({preventScroll: true});
+  else if (activeElement === openingAction && openingAction.inert) dockAction.focus({preventScroll: true});
 
   if (!animate) return;
   opening.style.setProperty("--subtitle-alpha", 1 - smoothstep(.03, .72, progress));
@@ -157,8 +162,8 @@ const benefitItems = Array.from(benefitList.children, lane => ({
   button: lane.querySelector(".benefit-toggle"),
   body: lane.querySelector(".benefit-body")
 }));
-let openCard = null;
-let openedByMouse = false;
+let openBenefit = null;
+let dismissedHoverCard = null;
 
 function setCardExpanded(item, expanded) {
   item.card.classList.toggle("is-open", expanded);
@@ -166,19 +171,21 @@ function setCardExpanded(item, expanded) {
   item.body.setAttribute("aria-hidden", String(!expanded));
 }
 
-function showCard(item, mouse = false) {
-  if (openCard === item && openedByMouse === mouse) return;
-  if (openCard && openCard !== item) setCardExpanded(openCard, false);
-  openCard = item;
-  openedByMouse = mouse;
+function showCard(item, input = "press") {
+  const previous = openBenefit?.item;
+  if ((!item && !previous) || (previous === item && openBenefit.input === input)) return;
+  benefitStage.classList.toggle("is-keyboard", input === "keyboard");
+  if (previous && previous !== item) setCardExpanded(previous, false);
+  openBenefit = item ? {item, input} : null;
   if (item) setCardExpanded(item, true);
 }
 
 for (const item of benefitItems) {
   setCardExpanded(item, false);
   item.button.addEventListener("click", (event) => {
-    if (event.pointerType === "mouse" && openCard === item && openedByMouse) return;
-    showCard(openCard === item ? null : item);
+    const alreadyOpen = openBenefit?.item === item;
+    if (event.pointerType === "mouse" && alreadyOpen && openBenefit.input === "hover") return;
+    showCard(alreadyOpen ? null : item, event.detail === 0 ? "keyboard" : "press");
   });
 }
 benefitStage.classList.add("is-ready");
@@ -193,26 +200,32 @@ benefitStage.addEventListener("pointermove", (event) => {
     const {left, right, height} = candidate.tab.getBoundingClientRect();
     return x >= left && x < right && y >= rowBottom - height && y < rowBottom;
   });
+  if (item && dismissedHoverCard === item) return;
+  dismissedHoverCard = null;
   if (item) {
-    showCard(item, true);
+    showCard(item, "hover");
     return;
   }
-  if (!openedByMouse) return;
+  if (openBenefit?.input !== "hover") return;
 
-  const {left, right} = openCard.tab.getBoundingClientRect();
-  const cardTop = openCard.card.getBoundingClientRect().top;
+  const {tab, card, body} = openBenefit.item;
+  const {left, right} = tab.getBoundingClientRect();
+  const cardTop = card.getBoundingClientRect().top;
   const inOpenColumn = x >= left && x < right && y >= cardTop && y < rowBottom;
-  if (!inOpenColumn && !openCard.body.contains(event.target)) showCard(null);
+  if (!inOpenColumn && !body.contains(event.target)) showCard(null);
 }, {passive: true});
 benefitStage.addEventListener("pointerleave", (event) => {
-  if (event.pointerType === "mouse" && openedByMouse) showCard(null);
+  if (event.pointerType !== "mouse") return;
+  dismissedHoverCard = null;
+  if (openBenefit?.input === "hover") showCard(null);
 });
 document.addEventListener("click", (event) => {
-  if (openCard && !openCard.card.contains(event.target)) showCard(null);
+  if (openBenefit && !openBenefit.item.card.contains(event.target)) showCard(null);
 });
-benefitStage.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && openCard) {
-    showCard(null);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && openBenefit) {
+    dismissedHoverCard = openBenefit.input === "hover" ? openBenefit.item : null;
+    showCard(null, "keyboard");
     event.preventDefault();
   }
 });
@@ -283,6 +296,7 @@ function drawCircuit() {
   glass.addColorStop(.56, "#4a283b");
   glass.addColorStop(1, "#281e2a");
   line([[0,-92],[152,-10],[0,73],[-152,-10]], "#e5a1bbbc", 1.3, glass);
+  line([[-152,-10],[0,-92],[152,-10]], "#ffe0e9a1", 1);
   line([[0,-72],[116,-10],[0,52],[-116,-10]], "#d4acc579", 1, "#251a26");
   const die = plate.createLinearGradient(0, -56, 50, 32);
   die.addColorStop(0, "#76425d");
@@ -349,6 +363,10 @@ function animateLens(time) {
   lensFrame = 0;
   const elapsed = lensTime ? Math.min(time - lensTime, 48) : 16;
   const ease = 1 - Math.exp(-elapsed / 63);
+  if (lensContact !== null) {
+    pose.x = targetPose.x;
+    pose.y = targetPose.y;
+  }
   for (const key of ["x", "y", "strength"]) {
     pose[key] += (targetPose[key] - pose[key]) * ease;
   }
@@ -425,8 +443,8 @@ function trackGlow(event) {
   glowFrame = requestAnimationFrame(() => {
     glowFrame = 0;
     const bounds = storyShell.getBoundingClientRect();
-    storyGlow.style.setProperty("--glow-x", (glowPoint.x - bounds.left) + "px");
-    storyGlow.style.setProperty("--glow-y", (glowPoint.y - bounds.top) + "px");
+    storyGlow.style.transform = "translate3d(" + (glowPoint.x - bounds.left) + "px," +
+      (glowPoint.y - bounds.top) + "px,0) translate(-50%,-50%)";
     storyShell.classList.add("is-lit");
   });
 }
