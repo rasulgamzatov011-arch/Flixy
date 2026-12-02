@@ -5,6 +5,7 @@ const title = document.querySelector(".opening-title");
 const openingAction = document.querySelector(".opening-action");
 const dock = document.querySelector(".dock");
 const dockBrand = document.querySelector(".dock-brand");
+const dockStart = 28;
 
 let scrollFrame = 0;
 let distance = 1;
@@ -28,8 +29,8 @@ function renderDock(time) {
   scrollFrame = 0;
   const animate = motion.matches;
   const y = scrollY;
-  if (dockLanded && y < distance - 19) dockLanded = false;
-  const target = animate ? (dockLanded ? 1 : clamp((y - 3) / distance)) : Number(y > 37);
+  if (dockLanded && y < dockStart + distance - 22) dockLanded = false;
+  const target = animate ? (dockLanded ? 1 : clamp((y - dockStart) / distance)) : Number(y > 37);
   const heroHasPassed = y > openingHeight;
   if (!animate || dockProgress === null || heroHasPassed || Math.abs(target - dockProgress) < .002) {
     dockProgress = target;
@@ -59,7 +60,7 @@ function renderDock(time) {
   opening.style.setProperty("--subtitle-alpha", 1 - smoothstep(.03, .72, progress));
 
   const eased = smoothstep(0, 1, progress);
-  const lift = (distance + 3) * progress * (1 - eased);
+  const lift = (distance + dockStart) * progress * (1 - eased);
   title.style.setProperty("--title-x", flight.x * eased + "px");
   title.style.setProperty("--title-y", flight.y * eased - lift + "px");
   title.style.setProperty("--title-scale-x", 1 + (flight.scaleX - 1) * eased);
@@ -141,7 +142,7 @@ if ("IntersectionObserver" in window) {
   const benefitsHeading = document.querySelector("#how-title");
   prepareHeading(benefitsHeading);
   arrivals.observe(benefitsHeading);
-  for (const element of document.querySelectorAll(".story-copy, .story-field, .benefit-stage, .download-inner > .platform-copy, .platform, .file-print")) {
+  for (const element of document.querySelectorAll(".story-copy, .story-field, .benefit-stage, .repository-copy, .repository-action, .network-art")) {
     element.classList.add("arrival-block");
     arrivals.observe(element);
   }

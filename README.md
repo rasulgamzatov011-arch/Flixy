@@ -10,6 +10,6 @@
 
 Пути к ресурсам относительные. Сайт поддерживает адрес проекта вида https://имя.github.io/репозиторий/.
 
-Раздел «Flixy для Windows» показывает статус установщика .exe. Лицензии шрифтов Manrope и Oswald лежат в папке assets.
+Раздел «Flixy на GitHub» ведёт в репозиторий проекта. Лицензии шрифтов Manrope и Oswald лежат в папке assets.
 
 [Как выбрать источник публикации](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
